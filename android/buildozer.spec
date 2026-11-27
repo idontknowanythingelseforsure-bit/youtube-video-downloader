@@ -36,7 +36,7 @@ version = 1.0.1
 
 # (list) Application requirements
 # comma separated e.g. requirements = sqlite3,kivy
-requirements = python3,kivy,yt-dlp,requests,urllib3,certifi
+requirements = python3,kivy,yt-dlp,ffmpeg,openssl
 
 # (str) Custom source folders for requirements
 #requirements.source.kivy = ../../kivy
@@ -114,7 +114,7 @@ android.accept_sdk_license = True
 
 # (str) Extra xml to write directly inside the <application> element of AndroidManifest.xml
 # use this to add additional services, activities, etc.
-#android.extra_manifest_application_xml = 
+android.extra_manifest_application_xml = android:requestLegacyExternalStorage="true" 
 
 # (str) Full name including package path of the Java class that implements Python for Android service
 #android.service_class_name = org.kivy.android.PythonService
@@ -211,7 +211,7 @@ android.accept_sdk_license = True
 
 # (str) The Android arch to build for, choices: armeabi-v7a, arm64-v8a, x86, x86_64
 # In past, was `android.arch` as we weren't supporting builds for multiple archs at the same time.
-android.archs = arm64-v8a, armeabi-v7a
+android.archs = arm64-v8a
 
 # (int) overrides automatic versionCode computation (used in build.gradle)
 # this is not the same as app version and should only be edited if you know what you're doing
@@ -243,7 +243,8 @@ android.allow_backup = True
 #p4a.fork = kivy
 
 # (str) python-for-android branch to use, defaults to master
-#p4a.branch = master
+p4a.branch = v2024.01.21
+p4a.source_dir = %(source.dir)s/.p4a
 
 # (str) python-for-android git clone directory (if empty, it will be automatically cloned from github)
 #p4a.source_dir =

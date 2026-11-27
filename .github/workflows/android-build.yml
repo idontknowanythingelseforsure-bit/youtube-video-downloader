@@ -1,10 +1,10 @@
 name: Build Android APK
 
 on:
+  workflow_dispatch:
   push:
     branches: [ main ]
-  pull_request:
-  workflow_dispatch:
+    tags: [ 'v*' ]
 
 jobs:
   build-android:
@@ -23,15 +23,55 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip autoconf libtool libtool-bin libltdl-dev pkg-config zlib1g-dev libncurses-dev cmake libffi-dev libssl-dev
-          pip install 'pip<24.1' --force-reinstall
-          pip install buildozer cython
+          printf 'pip<24.1\n' > /tmp/pip-constraint.txt
+          pip install --constraint /tmp/pip-constraint.txt --upgrade pip
+          pip install --constraint /tmp/pip-constraint.txt buildozer cython
+
+      - name: Prepare python-for-android
+        working-directory: android
+        run: |
+          rm -rf .p4a
+          git clone --depth 1 --branch v2024.01.21 https://github.com/kivy/python-for-android.git .p4a
+          python - <<'PY'
+          from pathlib import Path
+          root = Path(".p4a")
+          # 1. Patch capture_logging import for newer pip.
+          for p in root.rglob("*.py"):
+              try:
+                  s = p.read_text(encoding="utf-8")
+              except Exception:
+                  continue
+              if "from pip._internal.utils.logging import capture_logging" in s:
+                  s = s.replace(
+                      "from pip._internal.utils.logging import capture_logging",
+                      "try:\n    from pip._internal.utils.logging import capture_logging\nexcept ImportError:\n    capture_logging = lambda *a, **k: None",
+                  )
+                  p.write_text(s, encoding="utf-8")
+          # 2. Patch ffmpeg recipe so it also builds an executable binary.
+          ffmpeg_recipe = root / "pythonforandroid/recipes/ffmpeg/__init__.py"
+          if ffmpeg_recipe.exists():
+              s = ffmpeg_recipe.read_text(encoding="utf-8")
+              s = s.replace(
+                  "            flags += [\n                '--disable-programs',\n                '--disable-doc',\n            ]",
+                  "            flags += [\n                '--disable-doc',\n            ]",
+              )
+              old_copy = "            sh.cp('-a', sh.glob('./lib/lib*.so'),\n                  self.ctx.get_libs_dir(arch.arch))"
+              new_copy = ("            sh.cp('-a', sh.glob('./lib/lib*.so'),\n"
+                          "                  self.ctx.get_libs_dir(arch.arch))\n"
+                          "            if exists('ffmpeg'):\n"
+                          "                sh.cp('ffmpeg', join(self.ctx.get_libs_dir(arch.arch), 'libffmpegbin.so'))")
+              if old_copy in s:
+                  s = s.replace(old_copy, new_copy)
+              ffmpeg_recipe.write_text(s, encoding="utf-8")
+          PY
 
       - name: Build APK
         working-directory: android
+        env:
+          BUILDOZER_ALLOW_ROOT: "1"
+          PIP_CONSTRAINT: /tmp/pip-constraint.txt
         run: |
           buildozer android debug
-        env:
-          BUILDOZER_ALLOW_ROOT: 1
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
