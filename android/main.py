@@ -429,7 +429,8 @@ class YouTubeDownloaderApp(App):
     title = "YouTube Downloader"
 
     def build(self):
-        Window.size = (420, 820)
+        if not _is_android():
+            Window.size = (420, 820)
         Window.clearcolor = BG_DARK
 
         self.download_dir = default_download_dir()
@@ -439,7 +440,9 @@ class YouTubeDownloaderApp(App):
         self._cookies_ready = None
         self._cookies_notice = False
 
-        root = BoxLayout(orientation="vertical", padding=dp(10), spacing=dp(6))
+        scroll = ScrollView(do_scroll_x=False, do_scroll_y=True)
+        root = BoxLayout(orientation="vertical", padding=dp(10), spacing=dp(6), size_hint_y=None)
+        root.bind(minimum_height=root.setter("height"))
 
         root.add_widget(TitleBar())
         self.url_row = UrlRow()
@@ -464,7 +467,11 @@ class YouTubeDownloaderApp(App):
         self.progress = ProgressCard()
         root.add_widget(self.progress)
         self.log_box = LogBox()
+        self.log_box.size_hint_y = None
+        self.log_box.height = dp(180)
         root.add_widget(self.log_box)
+
+        scroll.add_widget(root)
 
         self.actions.dl_btn.bind(on_release=self.start_download)
         self.actions.open_btn.bind(on_release=self.open_downloads)
@@ -474,7 +481,7 @@ class YouTubeDownloaderApp(App):
         self.url_row.clear_btn.bind(on_release=lambda *a: self.url_row.clear())
 
         self.log_box.append("ready. paste a URL and tap Fetch For Qualities.")
-        return root
+        return scroll
 
     def _on_mode(self, *a):
         if "playlist" in self.mode_card.mode:
