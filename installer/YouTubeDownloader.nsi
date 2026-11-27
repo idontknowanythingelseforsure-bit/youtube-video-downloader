@@ -4,7 +4,7 @@
 
 !define APPNAME "YouTube Downloader"
 !define APPEXE "yt_downloader.exe"
-!define VERSION "1.0.0"
+!define VERSION "1.0.1"
 !define PUBLISHER "YouTube Downloader"
 !define REGKEY "Software\${APPNAME}"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPNAME}"
@@ -18,9 +18,14 @@ SetCompressor /SOLID lzma
 SetCompressorDictSize 64
 BrandingText "${APPNAME} ${VERSION}"
 
+Icon "..\assets\icon.ico"
+UninstallIcon "..\assets\icon.ico"
+
 !include "MUI2.nsh"
 
 !define MUI_ABORTWARNING
+!define MUI_ICON "..\assets\icon.ico"
+!define MUI_UNICON "..\assets\icon.ico"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${APPEXE}"
 !define MUI_FINISHPAGE_RUN_TEXT "Run ${APPNAME}"
 
